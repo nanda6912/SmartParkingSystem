@@ -13,6 +13,7 @@ public class LoginResponse {
     private String fullName;
     private String role;
     private String message;
+    private String token;
 
     public LoginResponse() {
     }
@@ -22,6 +23,11 @@ public class LoginResponse {
         this.username = username;
         this.fullName = fullName;
         this.role = role;
+    }
+
+    public LoginResponse(boolean success, String username, String fullName, String role, String token) {
+        this(success, username, fullName, role);
+        this.token = token;
     }
 
     public LoginResponse(boolean success, String message) {
@@ -67,5 +73,13 @@ public class LoginResponse {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public String getToken() {
+        return token;
+    }
+
+    public void setToken(String token) {
+        this.token = token;
     }
 }

@@ -7,6 +7,7 @@
     <style id="anti-auth-flash">
         body { display: none !important; }
     </style>
+    <script src="/js/auth.js"></script>
     <script>
         fetch("/api/auth/me")
             .then(res => {
@@ -1444,6 +1445,254 @@
             font-size: 12px !important;
 
         }
+
+
+
+        /* ===== RESPONSIVE DESIGN ===== */
+
+        @media (max-width: 1024px) {
+
+            .content-grid {
+
+                grid-template-columns: 1fr;
+
+            }
+
+            .page-header {
+
+                flex-direction: column;
+
+                align-items: flex-start;
+
+                gap: var(--space-3);
+
+            }
+
+            .section-header {
+
+                flex-wrap: wrap;
+
+                gap: var(--space-2);
+
+            }
+
+        }
+
+
+
+        @media (max-width: 768px) {
+
+            .stats-grid {
+
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+
+                gap: var(--space-3);
+
+            }
+
+            .stat-value {
+
+                font-size: var(--font-size-2xl);
+
+            }
+
+            .page-title {
+
+                font-size: var(--font-size-xl);
+
+            }
+
+            .page-subtitle {
+
+                font-size: var(--font-size-sm);
+
+            }
+
+            /* Booking cards: allow content to wrap instead of forcing one row */
+
+            .booking-card {
+
+                height: auto;
+
+                min-height: 48px;
+
+                padding: var(--space-3) !important;
+
+                flex-wrap: wrap;
+
+                row-gap: var(--space-2);
+
+            }
+
+            .booking-info-row {
+
+                flex-wrap: wrap;
+
+                overflow-x: visible;
+
+                gap: var(--space-2) var(--space-3);
+
+                min-width: 0;
+
+            }
+
+            .booking-cell {
+
+                white-space: normal;
+
+            }
+
+            .booking-vehicle {
+
+                min-width: 0;
+
+            }
+
+            .booking-actions-compact {
+
+                margin-left: 0;
+
+            }
+
+            /* Search result cards (horizontal layout) stack gracefully */
+
+            #searchResults .booking-card {
+
+                flex-wrap: wrap !important;
+
+            }
+
+            #searchResults .booking-details-horizontal {
+
+                flex-wrap: wrap !important;
+
+                gap: 12px !important;
+
+            }
+
+            #searchResults .detail-item-horizontal {
+
+                min-width: 60px !important;
+
+            }
+
+            #searchResults .booking-actions {
+
+                min-width: 0 !important;
+
+                flex-wrap: wrap;
+
+            }
+
+            .modal-content {
+
+                padding: var(--space-4);
+
+                width: calc(100% - 32px);
+
+                max-height: 90vh;
+
+            }
+
+            .modal-actions {
+
+                flex-wrap: wrap;
+
+            }
+
+            .fee-row {
+
+                flex-wrap: wrap;
+
+                gap: var(--space-1) var(--space-3);
+
+            }
+
+            .fee-row span:last-child {
+
+                text-align: right;
+
+            }
+
+            .notification {
+
+                max-width: calc(100vw - var(--space-8));
+
+                right: var(--space-3);
+
+            }
+
+            /* Inline-styled flex rows inside modals get wrapping */
+
+            #upiPaymentModal [style*="display: flex"],
+
+            #paymentConfirmModal [style*="display: flex"],
+
+            #paymentMethodModal [style*="display: flex"] {
+
+                flex-wrap: wrap !important;
+
+            }
+
+            /* Search bar stacks on small screens */
+
+            .section-card > div[style*="display: flex"] {
+
+                flex-direction: column;
+
+            }
+
+            .section-card > div[style*="display: flex"] .btn-refresh {
+
+                width: 100%;
+
+            }
+
+        }
+
+
+
+        @media (max-width: 480px) {
+
+            .stats-grid {
+
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            }
+
+            .content-grid {
+
+                gap: var(--space-4);
+
+            }
+
+            .section-card {
+
+                padding: var(--space-4);
+
+            }
+
+            .booking-card {
+
+                padding: var(--space-3) !important;
+
+            }
+
+            .booking-info-row {
+
+                width: 100%;
+
+            }
+
+            .released-stats {
+
+                flex-wrap: wrap;
+
+                gap: var(--space-3);
+
+            }
+
+        }
     </style>
 
 </head>
@@ -1667,13 +1916,13 @@
 
     <!-- Fee Calculation Modal -->
 
-    <div class="modal" id="feeModal">
+    <div class="modal" id="feeModal" role="dialog" aria-modal="true" aria-labelledby="feeModalTitle">
 
-        <div class="modal-content">
+        <div class="modal-content" tabindex="-1">
 
             <div class="modal-header">
 
-                <h3 class="modal-title">Fee Calculation</h3>
+                <h3 class="modal-title" id="feeModalTitle">Fee Calculation</h3>
 
             </div>
 
@@ -1691,9 +1940,9 @@
 
     <!-- Confirmation Modal -->
 
-    <div class="modal confirmation-modal" id="confirmModal">
+    <div class="modal confirmation-modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
 
-        <div class="modal-content">
+        <div class="modal-content" tabindex="-1">
 
             <div class="confirmation-icon">
 
@@ -1701,7 +1950,7 @@
 
             </div>
 
-            <h3 class="modal-title">Confirm Vehicle Release</h3>
+            <h3 class="modal-title" id="confirmModalTitle">Confirm Vehicle Release</h3>
 
             <p class="confirmation-text" id="confirmText">
 
@@ -2704,6 +2953,8 @@
 
 
                 modal.classList.add('open');
+                const mc = modal.querySelector('.modal-content');
+                if (mc) mc.focus();
 
             }
 
@@ -3229,7 +3480,7 @@
 
                     html += `
 
-                        <div class="booking-card" style="display: flex !important; flex-direction: row !important; align-items: center !important; gap: 15px !important; padding: 15px !important; margin-bottom: 10px !important; flex-wrap: nowrap !important; background: var(--info-color)15 !important; border: 2px solid var(--info-color) !important;">
+                        <div class="booking-card" style="display: flex !important; flex-direction: row !important; align-items: center !important; gap: 15px !important; padding: 15px !important; margin-bottom: 10px !important; flex-wrap: wrap !important; background: var(--info-color)15 !important; border: 2px solid var(--info-color) !important;">
 
                             <div class="booking-header" style="min-width: 120px !important; flex-shrink: 0 !important;">
 
@@ -3241,7 +3492,7 @@
 
                             
 
-                            <div class="booking-details-horizontal" style="display: flex !important; flex-direction: row !important; gap: 20px !important; flex: 1 !important; align-items: center !important;">
+                            <div class="booking-details-horizontal" style="display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; gap: 20px !important; flex: 1 !important; align-items: center !important; min-width: 0 !important;">
 
                                 <div class="detail-item-horizontal" style="text-align: center !important; min-width: 70px !important;">
 
@@ -3336,22 +3587,56 @@
             const mobileMenuBtn = document.getElementById("mobileMenuBtn");
             const mobileCloseBtn = document.getElementById("mobileCloseBtn");
             
+            const setMenuOpen = (open) => {
+                if (!sidebar) return;
+                sidebar.classList.toggle("open", open);
+                document.body.style.overflow = open ? "hidden" : "";
+            };
+
             if (mobileMenuBtn && sidebar) {
                 mobileMenuBtn.addEventListener("click", () => {
-                    sidebar.classList.add("open");
+                    setMenuOpen(!sidebar.classList.contains("open"));
                 });
             }
-            
+
             if (mobileCloseBtn && sidebar) {
                 mobileCloseBtn.addEventListener("click", () => {
-                    sidebar.classList.remove("open");
+                    setMenuOpen(false);
                 });
             }
-            
+
+            // Close the menu after tapping a navigation link
+            if (sidebar) {
+                sidebar.querySelectorAll(".sidebar-nav-link").forEach((link) => {
+                    link.addEventListener("click", () => setMenuOpen(false));
+                });
+            }
+
+            // Close on Escape key for keyboard accessibility
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && sidebar && sidebar.classList.contains("open")) {
+                    setMenuOpen(false);
+                }
+            });
+
+            // Close the topmost open dialog on Escape
+            document.addEventListener("keydown", (e) => {
+                if (e.key !== "Escape") return;
+                const upi = document.getElementById("upiPaymentModal");
+                if (upi && upi.style.display === "block") { closeUpiPaymentModal(); return; }
+                if (document.getElementById("paymentMethodModal")) { closePaymentMethodModal(); return; }
+                const pcm = document.getElementById("paymentConfirmModal");
+                if (pcm && pcm.style.display === "block") { cancelPayment(); return; }
+                const fee = document.getElementById("feeModal");
+                if (fee && fee.classList.contains("open")) { closeFeeModal(); return; }
+                const conf = document.getElementById("confirmModal");
+                if (conf && conf.classList.contains("open")) { closeConfirmModal(); }
+            });
+
             document.addEventListener("click", (e) => {
                 if (window.innerWidth <= 1024 && sidebar && sidebar.classList.contains("open")) {
                     if (!sidebar.contains(e.target) && e.target !== mobileMenuBtn) {
-                        sidebar.classList.remove("open");
+                        setMenuOpen(false);
                     }
                 }
             });
@@ -3385,12 +3670,11 @@
 
 
         function logout() {
-            fetch("/api/auth/logout", {
-                method: "POST"
-            })
-            .finally(() => {
-                window.location.replace("/index.html");
-            });
+            if (window.StaffAuth) {
+                window.StaffAuth.logout();
+            } else {
+                window.location.replace("/login.html");
+            }
         }
 
 
@@ -3499,10 +3783,10 @@
 
     <!-- UPI Payment Modal -->
 
-    <div id="upiPaymentModal" class="modal"
+    <div id="upiPaymentModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="upiModalTitle"
         style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
 
-        <div class="modal-content"
+        <div class="modal-content" tabindex="-1"
             style="background-color: white; margin: 5% auto; padding: 20px; border-radius: 8px; width: 90%; max-width: 500px; position: relative;">
 
             <span class="close" onclick="closeUpiPaymentModal()"
@@ -3510,7 +3794,7 @@
 
 
 
-            <h2 style="color: #3B82F6; margin-bottom: 20px; text-align: center;">
+            <h2 id="upiModalTitle" style="color: #3B82F6; margin-bottom: 20px; text-align: center;">
 
                 <i class="fas fa-qrcode"></i> UPI Payment
 
@@ -3584,13 +3868,13 @@
 
     <!-- Payment Confirmation Modal -->
 
-    <div id="paymentConfirmModal" class="modal"
+    <div id="paymentConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="paymentConfirmTitle"
         style="display: none; position: fixed; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
 
-        <div class="modal-content"
+        <div class="modal-content" tabindex="-1"
             style="background-color: white; margin: 10% auto; padding: 30px; border-radius: 8px; width: 90%; max-width: 400px; text-align: center;">
 
-            <h3 style="color: #F59E0B; margin-bottom: 20px;">
+            <h3 id="paymentConfirmTitle" style="color: #F59E0B; margin-bottom: 20px;">
 
                 <i class="fas fa-exclamation-triangle"></i> Payment Verification
 
@@ -3648,11 +3932,11 @@
 
             const modalHtml = `
 
-        <div id="paymentMethodModal" class="modal" style="display: block; position: fixed; z-index: 999; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
+        <div id="paymentMethodModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="paymentMethodTitle" style="display: block; position: fixed; z-index: 999; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
 
-            <div class="modal-content" style="background-color: white; margin: 10% auto; padding: 30px; border-radius: 8px; width: 90%; max-width: 450px; text-align: center;">
+            <div class="modal-content" tabindex="-1" style="background-color: white; margin: 10% auto; padding: 30px; border-radius: 8px; width: 90%; max-width: 450px; text-align: center;">
 
-                <h3 style="color: #3B82F6; margin-bottom: 25px;">
+                <h3 id="paymentMethodTitle" style="color: #3B82F6; margin-bottom: 25px;">
 
                     <i class="fas fa-credit-card"></i> Select Payment Method
 
@@ -3708,6 +3992,9 @@
 
             document.body.insertAdjacentHTML('beforeend', modalHtml);
 
+            const pmmContent = document.querySelector('#paymentMethodModal .modal-content');
+            if (pmmContent) pmmContent.focus();
+
         }
 
 
@@ -3755,6 +4042,8 @@
                 const modal = document.getElementById('upiPaymentModal');
 
                 modal.style.display = 'block';
+                const upiContent = modal.querySelector('.modal-content');
+                if (upiContent) upiContent.focus();
 
 
 
@@ -4018,7 +4307,10 @@
 
             // Show confirmation modal
 
-            document.getElementById('paymentConfirmModal').style.display = 'block';
+            const pcm = document.getElementById('paymentConfirmModal');
+            pcm.style.display = 'block';
+            const pcmContent = pcm.querySelector('.modal-content');
+            if (pcmContent) pcmContent.focus();
 
         }
 

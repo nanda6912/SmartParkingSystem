@@ -4,44 +4,48 @@ import com.smartparking.dto.LoginRequest;
 import com.smartparking.dto.LoginResponse;
 import com.smartparking.entity.StaffUser;
 import com.smartparking.service.AuthService;
-import jakarta.servlet.http.HttpServletRequest;
+import com.smartparking.service.JwtService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.Optional;
 
 /**
- * Controller for backend authentication endpoints.
+ * Controller for staff authentication endpoints.
+ * Issues signed JWT Bearer tokens; no HTTP session is used.
  */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtService jwtService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, JwtService jwtService) {
         this.authService = authService;
+        this.jwtService = jwtService;
     }
 
     /**
-     * Authenticates user and establishes HTTP session.
+     * Authenticates staff credentials and returns a signed JWT access token.
      */
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest loginRequest, HttpServletRequest request) {
+    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest loginRequest) {
         try {
             StaffUser authenticatedUser = authService.authenticate(
                 loginRequest.getUsername(),
                 loginRequest.getPassword()
             );
 
-            // Establish the session
-            authService.login(request, authenticatedUser);
+            String token = jwtService.generateToken(authenticatedUser);
 
             LoginResponse response = new LoginResponse(
                 true,
                 authenticatedUser.getUsername(),
                 authenticatedUser.getFullName(),
-                authenticatedUser.getRole()
+                authenticatedUser.getRole(),
+                token
             );
             return ResponseEntity.ok(response);
 
@@ -55,20 +59,20 @@ public class AuthController {
     }
 
     /**
-     * Invalidate the current session.
+     * Stateless logout. The client discards the token; the endpoint exists so
+     * clients can confirm the session is over. Requires a valid token.
      */
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletRequest request) {
-        authService.logout(request);
+    public ResponseEntity<Void> logout() {
         return ResponseEntity.ok().build();
     }
 
     /**
-     * Returns the currently authenticated user session details.
+     * Returns the currently authenticated staff user identified by the JWT.
      */
     @GetMapping("/me")
-    public ResponseEntity<LoginResponse> me(HttpServletRequest request) {
-        Optional<StaffUser> currentUser = authService.getCurrentUser(request);
+    public ResponseEntity<LoginResponse> me() {
+        Optional<StaffUser> currentUser = authService.getCurrentUser();
         if (currentUser.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

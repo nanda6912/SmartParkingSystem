@@ -2,19 +2,20 @@ package com.smartparking.service;
 
 import com.smartparking.entity.StaffUser;
 import com.smartparking.repository.StaffUserRepository;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
 import java.util.Optional;
 
 /**
- * Service for staff authentication and session management.
+ * Service for staff authentication. Credentials are verified with BCrypt and
+ * the resulting identity is carried by a signed JWT (see {@link JwtService});
+ * no HTTP session is used.
  */
 @Service
 public class AuthService {
-
-    public static final String SESSION_USER_KEY = "authenticatedUser";
 
     private final StaffUserRepository staffUserRepository;
     private final PasswordEncoder passwordEncoder;
@@ -44,38 +45,14 @@ public class AuthService {
     }
 
     /**
-     * Logs the user in by creating a new session (with session fixation protection).
+     * Retrieves the currently authenticated staff user from the security
+     * context populated by the JWT filter.
      */
-    public void login(HttpServletRequest request, StaffUser user) {
-        // Invalidate old session to prevent session fixation attacks
-        HttpSession oldSession = request.getSession(false);
-        if (oldSession != null) {
-            oldSession.invalidate();
+    public Optional<StaffUser> getCurrentUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof StaffUser user) {
+            return Optional.of(user);
         }
-        // Create new session and store user object
-        HttpSession newSession = request.getSession(true);
-        newSession.setAttribute(SESSION_USER_KEY, user);
-    }
-
-    /**
-     * Logs the user out by invalidating the current session.
-     */
-    public void logout(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session != null) {
-            session.invalidate();
-        }
-    }
-
-    /**
-     * Retrieves the current authenticated user from the session, if present.
-     */
-    public Optional<StaffUser> getCurrentUser(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) {
-            return Optional.empty();
-        }
-        StaffUser user = (StaffUser) session.getAttribute(SESSION_USER_KEY);
-        return Optional.ofNullable(user);
+        return Optional.empty();
     }
 }

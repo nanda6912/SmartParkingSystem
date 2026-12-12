@@ -1,48 +1,68 @@
 package com.smartparking.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartparking.config.PasswordConfig;
+import com.smartparking.config.SecurityConfig;
 import com.smartparking.dto.LoginRequest;
 import com.smartparking.entity.StaffUser;
+import com.smartparking.filter.JwtAuthenticationFilter;
+import com.smartparking.repository.StaffUserRepository;
 import com.smartparking.service.AuthService;
+import com.smartparking.service.JwtService;
 import com.smartparking.service.RateLimitingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+
 import java.util.Optional;
 
-import static org.mockito.ArgumentMatchers.any;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = AuthController.class)
+@Import({SecurityConfig.class, JwtService.class, JwtAuthenticationFilter.class,
+        AuthService.class, PasswordConfig.class})
+@TestPropertySource(properties = {
+        "jwt.secret=test-only-jwt-secret-key-for-unit-tests-32b",
+        "jwt.access-token-expiration-ms=900000",
+        "jwt.issuer=smart-parking-system-test",
+        "jwt.audience=smart-parking-staff-test"})
 class AuthControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private JwtService jwtService;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     @MockBean
-    private AuthService authService;
+    private StaffUserRepository staffUserRepository;
 
     @MockBean
     private RateLimitingService rateLimitingService;
-
-    @Autowired
-    private ObjectMapper objectMapper;
 
     private StaffUser testUser;
 
     @BeforeEach
     void setUp() {
-        // Stub RateLimitingService to allow all request flows
         when(rateLimitingService.isLockAllowed(anyString())).thenReturn(true);
         when(rateLimitingService.isBookAllowed(anyString())).thenReturn(true);
         when(rateLimitingService.isReceiptAllowed(anyString())).thenReturn(true);
@@ -52,87 +72,98 @@ class AuthControllerTest {
         testUser = new StaffUser();
         testUser.setId(1L);
         testUser.setUsername("testadmin");
-        testUser.setPassword("hashedpassword");
+        testUser.setPassword(passwordEncoder.encode("Test@123"));
         testUser.setFullName("Test Admin");
         testUser.setRole("ADMIN");
         testUser.setEnabled(true);
+
+        when(staffUserRepository.findByUsername("testadmin")).thenReturn(Optional.of(testUser));
+    }
+
+    private LoginRequest loginRequest(String username, String password) {
+        LoginRequest request = new LoginRequest();
+        request.setUsername(username);
+        request.setPassword(password);
+        return request;
     }
 
     @Test
     void shouldLoginSuccessfully_WithCorrectCredentials() throws Exception {
-        LoginRequest loginRequest = new LoginRequest();
-        loginRequest.setUsername("testadmin");
-        loginRequest.setPassword("Test@123");
-
-        when(authService.authenticate("testadmin", "Test@123")).thenReturn(testUser);
-        doNothing().when(authService).login(any(), any());
-
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(loginRequest)))
+                        .content(objectMapper.writeValueAsString(loginRequest("testadmin", "Test@123"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.username").value("testadmin"))
                 .andExpect(jsonPath("$.fullName").value("Test Admin"))
-                .andExpect(jsonPath("$.role").value("ADMIN"));
+                .andExpect(jsonPath("$.role").value("ADMIN"))
+                .andExpect(jsonPath("$.token").value(notNullValue()));
     }
 
     @Test
-    void shouldRejectLogin_WithIncorrectCredentials() throws Exception {
-        LoginRequest loginRequest = new LoginRequest();
-        loginRequest.setUsername("testadmin");
-        loginRequest.setPassword("WrongPassword");
-
-        when(authService.authenticate(anyString(), anyString())).thenThrow(new IllegalArgumentException("Invalid username or password."));
-
+    void shouldRejectLogin_WithIncorrectPassword() throws Exception {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(loginRequest)))
+                        .content(objectMapper.writeValueAsString(loginRequest("testadmin", "WrongPassword"))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value("Invalid username or password."));
     }
 
     @Test
-    void shouldReturnMe_WhenSessionIsValid() throws Exception {
-        when(authService.getCurrentUser(any())).thenReturn(Optional.of(testUser));
+    void shouldRejectLogin_WithUnknownUser() throws Exception {
+        when(staffUserRepository.findByUsername("nobody")).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/api/auth/me"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.username").value("testadmin"));
-    }
-
-    @Test
-    void shouldReturnUnauthorizedForMe_WhenSessionIsMissing() throws Exception {
-        when(authService.getCurrentUser(any())).thenReturn(Optional.empty());
-
-        mockMvc.perform(get("/api/auth/me"))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void shouldLogoutSuccessfully() throws Exception {
-        doNothing().when(authService).logout(any());
-
-        mockMvc.perform(post("/api/auth/logout"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void shouldProtectExitApiFromUnauthenticatedUser() throws Exception {
-        mockMvc.perform(get("/api/exit/active-bookings"))
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(loginRequest("nobody", "Test@123"))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.success").value(false));
     }
 
     @Test
-    void shouldAllowExitApiForAuthenticatedUser() throws Exception {
-        MockHttpSession session = new MockHttpSession();
-        session.setAttribute(AuthService.SESSION_USER_KEY, testUser);
+    void shouldRejectLogin_WhenAccountDisabled() throws Exception {
+        testUser.setEnabled(false);
 
-        // Since ExitController is not in the slice, we expect 404 once it passes interceptor preHandle
-        mockMvc.perform(get("/api/exit/active-bookings").session(session))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(loginRequest("testadmin", "Test@123"))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Account is disabled."));
+    }
+
+    @Test
+    void shouldReturnMe_WhenValidBearerTokenProvided() throws Exception {
+        String token = jwtService.generateToken(testUser);
+
+        mockMvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.username").value("testadmin"))
+                .andExpect(jsonPath("$.role").value("ADMIN"));
+    }
+
+    @Test
+    void shouldReturnUnauthorizedForMe_WhenTokenMissing() throws Exception {
+        mockMvc.perform(get("/api/auth/me"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnUnauthorizedForMe_WhenTokenInvalid() throws Exception {
+        mockMvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer not-a-real-token"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldLogoutSuccessfully_WithValidToken() throws Exception {
+        String token = jwtService.generateToken(testUser);
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
     }
 }

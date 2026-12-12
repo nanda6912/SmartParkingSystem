@@ -273,6 +273,50 @@
             font-size: 12px;
             margin-top: 5px;
         }
+        @media (max-width: 768px) {
+            .floor-stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: var(--space-2);
+            }
+            .stat-card {
+                padding: var(--space-2);
+            }
+            .stat-value {
+                font-size: 1.25rem;
+            }
+            .modal-content {
+                width: calc(100% - 32px);
+                max-width: 450px;
+                max-height: 90vh;
+                overflow-y: auto;
+                padding: 20px;
+            }
+            .form-actions {
+                flex-wrap: wrap;
+            }
+            .form-actions .btn {
+                flex: 1 1 auto;
+            }
+            .nav-btn {
+                padding: var(--space-2) var(--space-3);
+            }
+        }
+        @media (max-width: 480px) {
+            .floor-title {
+                font-size: 1.25rem;
+            }
+            .parking-grid {
+                grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+                gap: var(--space-1);
+                padding: var(--space-3);
+            }
+            .slot-id {
+                font-size: 0.6875rem;
+            }
+            .slot-status {
+                font-size: 0.5625rem;
+            }
+        }
     </style>
 </head>
 <body>
@@ -341,10 +385,10 @@
     </div>
 
     <!-- Booking Modal (copied from index.html) -->
-    <div id="bookingModal" class="modal" style="display: none;">
-        <div class="modal-content">
+    <div id="bookingModal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
+        <div class="modal-content" tabindex="-1">
             <div class="modal-header">
-                <h2>Book Parking Slot</h2>
+                <h2 id="bookingModalTitle">Book Parking Slot</h2>
                 <button class="close-btn" onclick="parkingApp.closeBookingForm()">&times;</button>
             </div>
             <form id="bookingFormElement">
@@ -409,6 +453,16 @@
                     }
                 });
                 
+                // Close the booking dialog on Escape for keyboard accessibility
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        const modal = document.getElementById('bookingModal');
+                        if (modal && modal.style.display === 'block') {
+                            this.closeBookingForm();
+                        }
+                    }
+                });
+
                 document.getElementById('bookingFormElement').addEventListener('submit', (e) => {
                     e.preventDefault();
                     this.submitBooking();
@@ -521,6 +575,9 @@
                 modal.style.display = 'block';
                 // Prevent body scroll when modal is open
                 document.body.style.overflow = 'hidden';
+                // Move focus into the dialog for keyboard/screen-reader users
+                const content = modal.querySelector('.modal-content');
+                if (content) content.focus();
             }
 
             closeBookingForm() {
@@ -827,22 +884,42 @@ Thank you for choosing Smart Parking System!
             const mobileMenuBtn = document.getElementById("mobileMenuBtn");
             const mobileCloseBtn = document.getElementById("mobileCloseBtn");
             
+            const setMenuOpen = (open) => {
+                if (!sidebar) return;
+                sidebar.classList.toggle("open", open);
+                document.body.style.overflow = open ? "hidden" : "";
+            };
+
             if (mobileMenuBtn && sidebar) {
                 mobileMenuBtn.addEventListener("click", () => {
-                    sidebar.classList.add("open");
+                    setMenuOpen(!sidebar.classList.contains("open"));
                 });
             }
-            
+
             if (mobileCloseBtn && sidebar) {
                 mobileCloseBtn.addEventListener("click", () => {
-                    sidebar.classList.remove("open");
+                    setMenuOpen(false);
                 });
             }
-            
+
+            // Close the menu after tapping a navigation link
+            if (sidebar) {
+                sidebar.querySelectorAll(".sidebar-nav-link").forEach((link) => {
+                    link.addEventListener("click", () => setMenuOpen(false));
+                });
+            }
+
+            // Close on Escape key for keyboard accessibility
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && sidebar && sidebar.classList.contains("open")) {
+                    setMenuOpen(false);
+                }
+            });
+
             document.addEventListener("click", (e) => {
                 if (window.innerWidth <= 1024 && sidebar && sidebar.classList.contains("open")) {
                     if (!sidebar.contains(e.target) && e.target !== mobileMenuBtn) {
-                        sidebar.classList.remove("open");
+                        setMenuOpen(false);
                     }
                 }
             });

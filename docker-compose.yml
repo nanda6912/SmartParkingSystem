@@ -25,7 +25,7 @@ services:
     
     # Port mapping (host:container)
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "${DB_PORT:-5433}:5432"
     
     # Health check
     healthcheck:
@@ -73,6 +73,12 @@ services:
       
       # Actuator Configuration
       MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: always
+
+      # JWT Staff Authentication (supplied via .env / environment - never build args)
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
+      JWT_ACCESS_TOKEN_EXPIRATION_MS: ${JWT_ACCESS_TOKEN_EXPIRATION_MS:-900000}
+      JWT_ISSUER: ${JWT_ISSUER:-smart-parking-system}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-smart-parking-staff}
       
       # JVM Options
       JAVA_OPTS: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75 -XX:+UseG1GC -XX:+UseStringDeduplication -Xms512m -Xmx1024m"

@@ -1285,3 +1285,131 @@ p {
     }
 }
 
+/* ===== RESPONSIVE POLISH & SMALL-SCREEN HARDENING ===== */
+
+/* Prevent unintended horizontal scrolling without breaking position: sticky */
+html,
+body {
+    overflow-x: clip;
+}
+
+@supports not (overflow: clip) {
+    html,
+    body {
+        overflow-x: hidden;
+    }
+}
+
+/* Flex/grid children must be allowed to shrink below content size */
+.main-content,
+.content-area,
+.section-card,
+.card,
+.floor-section {
+    min-width: 0;
+}
+
+/* Media scales proportionally and never overflows its container */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Tables degrade to controlled horizontal scrolling on narrow screens */
+.table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Comfortable tap targets for navigation */
+.sidebar-nav-link {
+    min-height: 44px;
+}
+
+@media (max-width: 1024px) {
+    .sidebar {
+        width: min(300px, 88vw);
+    }
+}
+
+@media (max-width: 768px) {
+    /* Prevent mobile browsers from zooming the page when focusing inputs (iOS Safari) */
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    .btn,
+    .btn-sm,
+    .mobile-menu-btn,
+    .mobile-close-btn,
+    .refresh-btn {
+        min-height: 44px;
+    }
+
+    .modal {
+        margin: var(--space-2);
+    }
+
+    .modal-header,
+    .modal-body,
+    .modal-footer {
+        padding: var(--space-4);
+    }
+
+    .modal-footer {
+        flex-wrap: wrap;
+    }
+
+    .form-input {
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .sidebar {
+        width: min(280px, 88vw);
+        padding: var(--space-4);
+    }
+
+    .mobile-logo {
+        font-size: var(--font-size-base);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .page-header {
+        padding: var(--space-4);
+    }
+
+    .page-title {
+        font-size: var(--font-size-lg);
+        overflow-wrap: break-word;
+    }
+
+    .stat-card {
+        padding: var(--space-4);
+    }
+
+    .stat-value {
+        font-size: var(--font-size-2xl);
+        overflow-wrap: break-word;
+    }
+
+    .notification {
+        top: var(--space-3);
+        right: var(--space-3);
+        left: var(--space-3);
+        max-width: none;
+    }
+
+    .breadcrumb {
+        flex-wrap: wrap;
+    }
+}
+

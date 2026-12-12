@@ -63,6 +63,14 @@
         .form-actions .btn {
             width: 100%;
         }
+        @media (max-width: 480px) {
+            .login-card {
+                padding: var(--space-5);
+            }
+            .login-logo h2 {
+                font-size: var(--font-size-xl);
+            }
+        }
     </style>
 </head>
 <body>
@@ -129,6 +137,7 @@
         </main>
     </div>
 
+    <script src="/js/auth.js"></script>
     <script>
         // Check if already authenticated via backend API
         fetch("/api/auth/me")
@@ -145,22 +154,42 @@
             const mobileMenuBtn = document.getElementById("mobileMenuBtn");
             const mobileCloseBtn = document.getElementById("mobileCloseBtn");
             
+            const setMenuOpen = (open) => {
+                if (!sidebar) return;
+                sidebar.classList.toggle("open", open);
+                document.body.style.overflow = open ? "hidden" : "";
+            };
+
             if (mobileMenuBtn && sidebar) {
                 mobileMenuBtn.addEventListener("click", () => {
-                    sidebar.classList.add("open");
+                    setMenuOpen(!sidebar.classList.contains("open"));
                 });
             }
-            
+
             if (mobileCloseBtn && sidebar) {
                 mobileCloseBtn.addEventListener("click", () => {
-                    sidebar.classList.remove("open");
+                    setMenuOpen(false);
                 });
             }
-            
+
+            // Close the menu after tapping a navigation link
+            if (sidebar) {
+                sidebar.querySelectorAll(".sidebar-nav-link").forEach((link) => {
+                    link.addEventListener("click", () => setMenuOpen(false));
+                });
+            }
+
+            // Close on Escape key for keyboard accessibility
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && sidebar && sidebar.classList.contains("open")) {
+                    setMenuOpen(false);
+                }
+            });
+
             document.addEventListener("click", (e) => {
                 if (window.innerWidth <= 1024 && sidebar && sidebar.classList.contains("open")) {
                     if (!sidebar.contains(e.target) && e.target !== mobileMenuBtn) {
-                        sidebar.classList.remove("open");
+                        setMenuOpen(false);
                     }
                 }
             });
@@ -193,6 +222,12 @@
                 })
                 .then(async response => {
                     if (response.ok) {
+                        try {
+                            const data = await response.json();
+                            if (data && data.token) {
+                                window.StaffAuth.setToken(data.token);
+                            }
+                        } catch (e) {}
                         window.location.replace("/exit.html");
                     } else {
                         let errMsg = "Invalid username or password.";

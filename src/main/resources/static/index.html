@@ -366,6 +366,56 @@
 
         }
 
+        @media (max-width: 900px) {
+
+            .floors-container {
+
+                flex-direction: column;
+
+                gap: var(--space-4);
+
+            }
+
+            .floor-section {
+
+                width: 100%;
+
+            }
+
+        }
+
+        @media (max-width: 480px) {
+
+            .stats-row {
+
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+
+                gap: var(--space-3);
+
+            }
+
+            .stat-card {
+
+                padding: var(--space-4);
+
+            }
+
+            .stat-value {
+
+                font-size: var(--font-size-2xl);
+
+            }
+
+            .parking-grid {
+
+                grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+
+                padding: var(--space-3);
+
+            }
+
+        }
+
     </style>
 
 </head>
@@ -1131,22 +1181,42 @@
             const mobileMenuBtn = document.getElementById("mobileMenuBtn");
             const mobileCloseBtn = document.getElementById("mobileCloseBtn");
             
+            const setMenuOpen = (open) => {
+                if (!sidebar) return;
+                sidebar.classList.toggle("open", open);
+                document.body.style.overflow = open ? "hidden" : "";
+            };
+
             if (mobileMenuBtn && sidebar) {
                 mobileMenuBtn.addEventListener("click", () => {
-                    sidebar.classList.add("open");
+                    setMenuOpen(!sidebar.classList.contains("open"));
                 });
             }
-            
+
             if (mobileCloseBtn && sidebar) {
                 mobileCloseBtn.addEventListener("click", () => {
-                    sidebar.classList.remove("open");
+                    setMenuOpen(false);
                 });
             }
-            
+
+            // Close the menu after tapping a navigation link
+            if (sidebar) {
+                sidebar.querySelectorAll(".sidebar-nav-link").forEach((link) => {
+                    link.addEventListener("click", () => setMenuOpen(false));
+                });
+            }
+
+            // Close on Escape key for keyboard accessibility
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && sidebar && sidebar.classList.contains("open")) {
+                    setMenuOpen(false);
+                }
+            });
+
             document.addEventListener("click", (e) => {
                 if (window.innerWidth <= 1024 && sidebar && sidebar.classList.contains("open")) {
                     if (!sidebar.contains(e.target) && e.target !== mobileMenuBtn) {
-                        sidebar.classList.remove("open");
+                        setMenuOpen(false);
                     }
                 }
             });
