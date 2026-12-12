@@ -68,6 +68,7 @@ class AuthControllerTest {
         when(rateLimitingService.isReceiptAllowed(anyString())).thenReturn(true);
         when(rateLimitingService.isViewAllowed(anyString())).thenReturn(true);
         when(rateLimitingService.isGeneralAllowed(anyString())).thenReturn(true);
+        when(rateLimitingService.isAuthAllowed(anyString())).thenReturn(true);
 
         testUser = new StaffUser();
         testUser.setId(1L);
@@ -165,5 +166,61 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/logout")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
+    }
+
+    // ---------- Change password ----------
+
+    private String changePasswordBody(String current, String newPwd, String confirm) throws Exception {
+        return "{\"currentPassword\":\"" + current + "\",\"newPassword\":\"" + newPwd
+                + "\",\"confirmPassword\":\"" + confirm + "\"}";
+    }
+
+    @Test
+    void shouldChangePassword_WithValidTokenAndCorrectCurrentPassword() throws Exception {
+        String token = jwtService.generateToken(testUser);
+
+        mockMvc.perform(post("/api/auth/change-password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(changePasswordBody("Test@123", "NewPass@456", "NewPass@456")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        org.mockito.Mockito.verify(staffUserRepository).save(testUser);
+        org.junit.jupiter.api.Assertions.assertTrue(
+                passwordEncoder.matches("NewPass@456", testUser.getPassword()));
+    }
+
+    @Test
+    void shouldRejectChangePassword_WithoutToken() throws Exception {
+        mockMvc.perform(post("/api/auth/change-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(changePasswordBody("Test@123", "NewPass@456", "NewPass@456")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldRejectChangePassword_WithWrongCurrentPassword() throws Exception {
+        String token = jwtService.generateToken(testUser);
+
+        mockMvc.perform(post("/api/auth/change-password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(changePasswordBody("WrongCurrent", "NewPass@456", "NewPass@456")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Current password is incorrect."));
+    }
+
+    @Test
+    void shouldRejectChangePassword_WhenPasswordsDoNotMatch() throws Exception {
+        String token = jwtService.generateToken(testUser);
+
+        mockMvc.perform(post("/api/auth/change-password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(changePasswordBody("Test@123", "NewPass@456", "Different@789")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
     }
 }

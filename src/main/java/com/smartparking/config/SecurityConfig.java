@@ -50,9 +50,14 @@ public class SecurityConfig {
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // --- Public: static frontend pages (except staff exit page) ---
+                // --- Public: static frontend pages ---
+                // exit.html is served publicly because browser page navigations
+                // cannot carry the Authorization Bearer header. The page shell
+                // contains no sensitive data; all staff data endpoints below
+                // remain protected, and exit.html performs its own client-side
+                // auth check via /api/auth/me before rendering.
                 .requestMatchers(
-                        "/", "/index.html", "/login.html",
+                        "/", "/index.html", "/login.html", "/exit.html",
                         "/ground-floor.html", "/floor1.html",
                         "/favicon.ico", "/styles/**", "/js/**",
                         "/*.css", "/*.js", "/*.ico", "/*.png", "/*.jpg", "/*.svg",
@@ -70,7 +75,8 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 // --- Staff-only: exit management, sync, auth session APIs ---
                 .requestMatchers("/api/exit/**", "/api/sync/**",
-                        "/api/auth/me", "/api/auth/logout", "/exit.html")
+                        "/api/auth/me", "/api/auth/logout",
+                        "/api/auth/change-password")
                     .hasAnyRole("ADMIN", "STAFF")
                 // Everything else keeps its previous (public) behavior
                 .anyRequest().permitAll())

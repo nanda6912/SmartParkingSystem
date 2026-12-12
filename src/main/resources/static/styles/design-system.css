@@ -1105,6 +1105,22 @@ p {
         transform: translateX(0);
     }
     
+    /* Overlay when sidebar is open on mobile */
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 998;
+    }
+    
+    .sidebar-overlay.active {
+        display: block;
+    }
+    
     .main-content {
         margin-left: 0;
         padding: var(--space-4);

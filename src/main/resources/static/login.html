@@ -60,6 +60,34 @@
             margin-top: var(--space-6);
         }
         
+        .password-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        
+        .password-wrapper .form-input {
+            width: 100%;
+            padding-right: var(--space-8);
+        }
+        
+        .password-toggle {
+            position: absolute;
+            right: var(--space-3);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-tertiary);
+            font-size: var(--font-size-sm);
+            padding: var(--space-1);
+            display: flex;
+            align-items: center;
+        }
+        
+        .password-toggle:hover {
+            color: var(--text-primary);
+        }
+        
         .form-actions .btn {
             width: 100%;
         }
@@ -124,7 +152,10 @@
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="password">Password</label>
-                            <input type="password" id="password" class="form-input" placeholder="Enter password" required autocomplete="current-password">
+                            <div class="password-wrapper">
+                                <input type="password" id="password" class="form-input" placeholder="Enter password" required autocomplete="current-password">
+                                <button type="button" class="password-toggle" id="togglePassword" aria-label="Show password" title="Show password">👁</button>
+                            </div>
                         </div>
                         
                         <div class="form-actions">
@@ -192,6 +223,18 @@
                         setMenuOpen(false);
                     }
                 }
+            });
+
+            // Password visibility toggle
+            const passwordInput = document.getElementById("password");
+            const togglePasswordBtn = document.getElementById("togglePassword");
+            togglePasswordBtn.addEventListener("click", function() {
+                const show = passwordInput.type === "password";
+                passwordInput.type = show ? "text" : "password";
+                togglePasswordBtn.textContent = show ? "🙈" : "👁";
+                togglePasswordBtn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+                togglePasswordBtn.title = show ? "Hide password" : "Show password";
+                passwordInput.focus();
             });
 
             // Login Logic

@@ -6,7 +6,8 @@
  *   login.html and exit.html (cleared when the tab closes, never sent in URLs,
  *   never written to logs).
  * - Wraps window.fetch so every request to staff-only API paths
- *   (/api/exit/**, /api/sync/**, /api/auth/me, /api/auth/logout) automatically
+ *   (/api/exit/**, /api/sync/**, /api/auth/me, /api/auth/logout,
+ *   /api/auth/change-password) automatically
  *   carries the Authorization: Bearer header.
  * - On HTTP 401 the token is cleared and the user is returned to login.html.
  * - On HTTP 403 the token is kept (authenticated staff lacking permission).
@@ -18,7 +19,7 @@
     var memoryToken = null;
 
     var STAFF_API_PATTERN = /^\/api\/(exit|sync)(\/|$)/;
-    var STAFF_AUTH_PATTERN = /^\/api\/auth\/(me|logout)$/;
+    var STAFF_AUTH_PATTERN = /^\/api\/auth\/(me|logout|change-password)$/;
 
     function getToken() {
         if (memoryToken) {

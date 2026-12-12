@@ -2,9 +2,14 @@ package com.smartparking.service;
 
 import com.smartparking.entity.StaffUser;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.SignatureException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +25,8 @@ import java.util.Optional;
  */
 @Service
 public class JwtService {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtService.class);
 
     private final SecretKey signingKey;
     private final long accessTokenExpirationMs;
@@ -71,17 +78,40 @@ public class JwtService {
      *                     incorrectly signed
      */
     public Claims parseToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(signingKey)
-                .requireIssuer(issuer)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        try {
+            Claims claims = Jwts.parser()
+                    .verifyWith(signingKey)
+                    .requireIssuer(issuer)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
 
-        if (claims.getAudience() == null || !claims.getAudience().contains(audience)) {
-            throw new JwtException("Invalid token audience");
+            if (claims.getAudience() == null || !claims.getAudience().contains(audience)) {
+                log.warn("JWT validation failed: Invalid audience");
+                throw new JwtException("Invalid token audience");
+            }
+            return claims;
+        } catch (ExpiredJwtException e) {
+            log.warn("JWT validation failed: Token expired");
+            throw e;
+        } catch (SignatureException e) {
+            log.warn("JWT validation failed: Invalid signature");
+            throw e;
+        } catch (MalformedJwtException e) {
+            log.warn("JWT validation failed: Malformed token");
+            throw e;
+        } catch (JwtException e) {
+            // Check for issuer mismatch
+            if (e.getMessage() != null && e.getMessage().contains("issuer")) {
+                log.warn("JWT validation failed: Incorrect issuer");
+            } else {
+                log.warn("JWT validation failed: {}", e.getMessage());
+            }
+            throw e;
+        } catch (IllegalArgumentException e) {
+            log.warn("JWT validation failed: Invalid argument - {}", e.getMessage());
+            throw e;
         }
-        return claims;
     }
 
     /**

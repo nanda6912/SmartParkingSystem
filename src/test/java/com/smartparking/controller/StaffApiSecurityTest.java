@@ -101,6 +101,7 @@ class StaffApiSecurityTest {
         when(rateLimitingService.isReceiptAllowed(anyString())).thenReturn(true);
         when(rateLimitingService.isViewAllowed(anyString())).thenReturn(true);
         when(rateLimitingService.isGeneralAllowed(anyString())).thenReturn(true);
+        when(rateLimitingService.isAuthAllowed(anyString())).thenReturn(true);
 
         adminUser = staffUser("testadmin", "ADMIN");
         customerRoleUser = staffUser("customer1", "CUSTOMER");
@@ -242,9 +243,13 @@ class StaffApiSecurityTest {
     }
 
     @Test
-    void shouldProtectExitPage_WithoutToken() throws Exception {
+    void shouldServeExitPage_WithoutToken() throws Exception {
+        // The exit.html page shell is public because browser navigations cannot
+        // carry the Authorization header. Protection is enforced at the API
+        // layer (/api/exit/**, /api/sync/**, /api/auth/me), which the page's
+        // client-side auth check calls before rendering any staff data.
         mockMvc.perform(get("/exit.html"))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(status().isOk());
     }
 
     // ---------- Customer-facing endpoints remain public ----------

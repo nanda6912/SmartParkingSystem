@@ -81,6 +81,13 @@ public class RateLimitingFilter implements Filter {
             return true;
         }
         
+        // Staff login gets a dedicated bucket: aggregate application traffic
+        // must not be able to lock out legitimate logins, while brute-force
+        // attempts remain capped per client IP.
+        if (requestUri.contains("/api/auth/login")) {
+            return rateLimitingService.isAuthAllowed(clientIp);
+        }
+
         // Determine endpoint type and check corresponding rate limit
         if (requestUri.contains("/parking-slots/lock")) {
             return rateLimitingService.isLockAllowed(clientIp);
@@ -151,11 +158,13 @@ public class RateLimitingFilter implements Filter {
      */
     private boolean isExemptEndpoint(String requestUri) {
         return requestUri.equals("/health") ||
+               requestUri.startsWith("/actuator/") ||
                requestUri.equals("/api/health") ||
                requestUri.contains("/test/") ||
                requestUri.contains("/debug/") ||
                requestUri.endsWith(".css") ||
                requestUri.endsWith(".js") ||
+               requestUri.endsWith(".html") ||
                requestUri.endsWith(".png") ||
                requestUri.endsWith(".jpg") ||
                requestUri.endsWith(".gif") ||
@@ -181,7 +190,9 @@ public class RateLimitingFilter implements Filter {
      * Get endpoint type for rate limiting
      */
     private String getEndpointType(String requestUri) {
-        if (requestUri.contains("/parking-slots/lock")) {
+        if (requestUri.contains("/api/auth/login")) {
+            return "AUTH";
+        } else if (requestUri.contains("/parking-slots/lock")) {
             return "LOCK";
         } else if (requestUri.contains("/parking-slots/book")) {
             return "BOOK";

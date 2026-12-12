@@ -1,5 +1,6 @@
 package com.smartparking.controller;
 
+import com.smartparking.dto.ChangePasswordRequest;
 import com.smartparking.dto.LoginRequest;
 import com.smartparking.dto.LoginResponse;
 import com.smartparking.entity.StaffUser;
@@ -8,6 +9,8 @@ import com.smartparking.service.JwtService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import jakarta.validation.Valid;
 
 import java.util.Optional;
 
@@ -65,6 +68,33 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Changes the password of the currently authenticated staff user.
+     * Requires a valid JWT; the current password must be supplied and correct.
+     */
+    @PostMapping("/change-password")
+    public ResponseEntity<LoginResponse> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request) {
+        Optional<StaffUser> currentUser = authService.getCurrentUser();
+        if (currentUser.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        try {
+            authService.changePassword(
+                    currentUser.get(),
+                    request.getCurrentPassword(),
+                    request.getNewPassword(),
+                    request.getConfirmPassword());
+            return ResponseEntity.ok(new LoginResponse(true, "Password changed successfully."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new LoginResponse(false, e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(new LoginResponse(false, "An internal server error occurred."));
+        }
     }
 
     /**

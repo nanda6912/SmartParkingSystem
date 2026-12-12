@@ -9,18 +9,30 @@
     </style>
     <script src="/js/auth.js"></script>
     <script>
-        fetch("/api/auth/me")
-            .then(res => {
-                if (!res.ok) {
+        // Wait for auth.js to load and wrap fetch before making the request
+        function checkAuth() {
+            fetch("/api/auth/me")
+                .then(res => {
+                    if (!res.ok) {
+                        window.location.replace("/login.html");
+                    } else {
+                        const style = document.getElementById("anti-auth-flash");
+                        if (style) style.remove();
+                    }
+                })
+                .catch(err => {
+                    console.error("Auth check failed:", err);
                     window.location.replace("/login.html");
-                } else {
-                    const style = document.getElementById("anti-auth-flash");
-                    if (style) style.remove();
-                }
-            })
-            .catch(() => {
-                window.location.replace("/login.html");
-            });
+                });
+        }
+
+        // Ensure auth.js has wrapped fetch before calling it
+        if (window.StaffAuth) {
+            checkAuth();
+        } else {
+            // If StaffAuth is not available, wait a bit and try again
+            setTimeout(checkAuth, 100);
+        }
     </script>
 
     <meta charset="UTF-8">
@@ -926,6 +938,124 @@
 
 
 
+        .cp-form-group {
+
+            margin-bottom: var(--space-4);
+
+        }
+
+
+
+        .cp-form-label {
+
+            display: block;
+
+            font-size: var(--font-size-sm);
+
+            font-weight: 600;
+
+            color: var(--text-secondary);
+
+            margin-bottom: var(--space-2);
+
+        }
+
+
+
+        .cp-input-wrap {
+
+            position: relative;
+
+            display: flex;
+
+            align-items: center;
+
+        }
+
+
+
+        .cp-input {
+
+            width: 100%;
+
+            padding: var(--space-3) var(--space-8) var(--space-3) var(--space-3);
+
+            border: 1px solid var(--border-primary);
+
+            border-radius: var(--radius-sm);
+
+            font-size: var(--font-size-sm);
+
+            background: var(--bg-primary);
+
+            color: var(--text-primary);
+
+        }
+
+
+
+        .cp-input:focus {
+
+            outline: none;
+
+            border-color: var(--primary-color);
+
+        }
+
+
+
+        .cp-toggle {
+
+            position: absolute;
+
+            right: var(--space-2);
+
+            background: none;
+
+            border: none;
+
+            cursor: pointer;
+
+            color: var(--text-tertiary);
+
+            font-size: var(--font-size-sm);
+
+            padding: var(--space-1);
+
+        }
+
+
+
+        .cp-toggle:hover {
+
+            color: var(--text-primary);
+
+        }
+
+
+
+        .cp-error {
+
+            display: none;
+
+            background-color: #FEF2F2;
+
+            border: 1px solid #FCA5A5;
+
+            color: #991B1B;
+
+            padding: var(--space-3) var(--space-4);
+
+            border-radius: var(--radius-md);
+
+            font-size: var(--font-size-sm);
+
+            margin-bottom: var(--space-4);
+
+        }
+
+
+
         .btn-confirm {
 
             background: var(--success-color);
@@ -1726,11 +1856,17 @@
                 <li class="sidebar-nav-item">
                     <a href="/login.html" class="sidebar-nav-link active" id="nav-exit">🚪 Exit Management</a>
                 </li>
+                <li class="sidebar-nav-item">
+                    <a href="javascript:openChangePasswordModal()" class="sidebar-nav-link" id="changePasswordBtn">🔑 Change Password</a>
+                </li>
                 <li class="sidebar-nav-item logout-item" id="logout-nav-item">
                     <a href="javascript:logout()" class="sidebar-nav-link" id="logoutBtn" style="color: #EF4444;">🔓 Logout</a>
                 </li>
             </ul>
         </aside>
+
+        <!-- Mobile Sidebar Overlay -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
         <main class="main-content">
 
@@ -1969,6 +2105,178 @@
                 <button class="btn-cancel" onclick="closeConfirmModal()">
 
                     <i class="fas fa-times"></i> Cancel
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Change Password Modal -->
+
+    <div class="modal" id="changePasswordModal" role="dialog" aria-modal="true" aria-labelledby="changePasswordModalTitle">
+
+        <div class="modal-content" tabindex="-1">
+
+            <div class="modal-header">
+
+                <h3 class="modal-title" id="changePasswordModalTitle">Change Password</h3>
+
+            </div>
+
+            <div id="cpError" class="cp-error"></div>
+
+            <form id="changePasswordForm" onsubmit="return submitChangePassword(event)">
+
+                <div class="cp-form-group">
+
+                    <label class="cp-form-label" for="cpCurrentPassword">Current Password</label>
+
+                    <div class="cp-input-wrap">
+
+                        <input type="password" id="cpCurrentPassword" class="cp-input" required autocomplete="current-password">
+
+                        <button type="button" class="cp-toggle" data-target="cpCurrentPassword" aria-label="Show password" title="Show password">👁</button>
+
+                    </div>
+
+                </div>
+
+                <div class="cp-form-group">
+
+                    <label class="cp-form-label" for="cpNewPassword">New Password</label>
+
+                    <div class="cp-input-wrap">
+
+                        <input type="password" id="cpNewPassword" class="cp-input" required minlength="6" autocomplete="new-password">
+
+                        <button type="button" class="cp-toggle" data-target="cpNewPassword" aria-label="Show password" title="Show password">👁</button>
+
+                    </div>
+
+                </div>
+
+                <div class="cp-form-group">
+
+                    <label class="cp-form-label" for="cpConfirmPassword">Confirm New Password</label>
+
+                    <div class="cp-input-wrap">
+
+                        <input type="password" id="cpConfirmPassword" class="cp-input" required minlength="6" autocomplete="new-password">
+
+                        <button type="button" class="cp-toggle" data-target="cpConfirmPassword" aria-label="Show password" title="Show password">👁</button>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-actions">
+
+                    <button type="submit" class="btn-confirm">
+
+                        <i class="fas fa-check"></i> Update Password
+
+                    </button>
+
+                    <button type="button" class="btn-cancel" onclick="closeChangePasswordModal()">
+
+                        <i class="fas fa-times"></i> Cancel
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Cash Release Confirmation Modal -->
+
+    <div class="modal confirmation-modal" id="cashConfirmModal" role="dialog" aria-modal="true" aria-labelledby="cashConfirmModalTitle">
+
+        <div class="modal-content" tabindex="-1">
+
+            <div class="confirmation-icon" style="color: var(--success-color);">
+
+                <i class="fas fa-money-bill-wave"></i>
+
+            </div>
+
+            <h3 class="modal-title" id="cashConfirmModalTitle">Confirm Cash Payment &amp; Release</h3>
+
+            <p class="confirmation-text">
+
+                Please verify the details below before releasing the vehicle.
+
+            </p>
+
+            <div class="fee-details" id="cashConfirmDetails">
+
+                <!-- Booking details populated dynamically -->
+
+            </div>
+
+            <div class="modal-actions">
+
+                <button class="btn-confirm" onclick="confirmCashRelease()">
+
+                    <i class="fas fa-check"></i> Confirm &amp; Release Vehicle
+
+                </button>
+
+                <button class="btn-cancel" onclick="closeCashConfirmModal()">
+
+                    <i class="fas fa-times"></i> Cancel
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Payment Success Modal -->
+
+    <div class="modal confirmation-modal" id="paymentSuccessModal" role="dialog" aria-modal="true" aria-labelledby="paymentSuccessModalTitle">
+
+        <div class="modal-content" tabindex="-1">
+
+            <div class="confirmation-icon" style="color: var(--success-color);">
+
+                <i class="fas fa-check-circle"></i>
+
+            </div>
+
+            <h3 class="modal-title" id="paymentSuccessModalTitle">Payment Successful</h3>
+
+            <div class="fee-details" id="paymentSuccessDetails">
+
+                <!-- Payment details populated dynamically -->
+
+            </div>
+
+            <div class="modal-actions">
+
+                <button class="btn-confirm" onclick="downloadLastReceipt()">
+
+                    <i class="fas fa-download"></i> Download Receipt
+
+                </button>
+
+                <button class="btn-cancel" onclick="closePaymentSuccessModal()">
+
+                    <i class="fas fa-check"></i> Done
 
                 </button>
 
@@ -3586,10 +3894,14 @@
             const sidebar = document.querySelector(".sidebar");
             const mobileMenuBtn = document.getElementById("mobileMenuBtn");
             const mobileCloseBtn = document.getElementById("mobileCloseBtn");
+            const sidebarOverlay = document.getElementById("sidebarOverlay");
             
             const setMenuOpen = (open) => {
                 if (!sidebar) return;
                 sidebar.classList.toggle("open", open);
+                if (sidebarOverlay) {
+                    sidebarOverlay.classList.toggle("active", open);
+                }
                 document.body.style.overflow = open ? "hidden" : "";
             };
 
@@ -3641,6 +3953,13 @@
                 }
             });
 
+            // Also close when clicking the overlay
+            if (sidebarOverlay) {
+                sidebarOverlay.addEventListener("click", () => {
+                    setMenuOpen(false);
+                });
+            }
+
         });
 
 
@@ -3676,6 +3995,94 @@
                 window.location.replace("/login.html");
             }
         }
+
+
+
+        // ---------- Change Password ----------
+
+        function openChangePasswordModal() {
+            const modal = document.getElementById('changePasswordModal');
+            const form = document.getElementById('changePasswordForm');
+            const errorBox = document.getElementById('cpError');
+            if (form) form.reset();
+            if (errorBox) {
+                errorBox.textContent = '';
+                errorBox.style.display = 'none';
+            }
+            document.querySelectorAll('#changePasswordModal .cp-toggle').forEach(btn => {
+                const input = document.getElementById(btn.dataset.target);
+                if (input) input.type = 'password';
+                btn.textContent = '👁';
+            });
+            if (modal) modal.classList.add('open');
+        }
+
+        function closeChangePasswordModal() {
+            const modal = document.getElementById('changePasswordModal');
+            if (modal) modal.classList.remove('open');
+        }
+
+        function cpShowError(message) {
+            const errorBox = document.getElementById('cpError');
+            if (!errorBox) return;
+            errorBox.textContent = message;
+            errorBox.style.display = 'block';
+        }
+
+        function cpNotify(message, type) {
+            const notification = document.getElementById('notification');
+            if (!notification) return;
+            notification.textContent = message;
+            notification.className = `notification ${type || 'success'}`;
+            notification.classList.add('show');
+            setTimeout(() => notification.classList.remove('show'), 5000);
+        }
+
+        async function submitChangePassword(event) {
+            event.preventDefault();
+            const currentPassword = document.getElementById('cpCurrentPassword').value;
+            const newPassword = document.getElementById('cpNewPassword').value;
+            const confirmPassword = document.getElementById('cpConfirmPassword').value;
+
+            if (newPassword !== confirmPassword) {
+                cpShowError('New password and confirmation do not match.');
+                return false;
+            }
+
+            try {
+                const response = await fetch('/api/auth/change-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+                });
+                const data = await response.json().catch(() => ({}));
+
+                if (response.ok && data.success) {
+                    closeChangePasswordModal();
+                    cpNotify('Password changed successfully.', 'success');
+                } else {
+                    cpShowError(data.message || 'Failed to change password. Please try again.');
+                }
+            } catch (err) {
+                cpShowError('An error occurred while connecting to the server.');
+            }
+            return false;
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('#changePasswordModal .cp-toggle').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const input = document.getElementById(btn.dataset.target);
+                    if (!input) return;
+                    const show = input.type === 'password';
+                    input.type = show ? 'text' : 'password';
+                    btn.textContent = show ? '🙈' : '👁';
+                    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                    btn.title = show ? 'Hide password' : 'Show password';
+                    input.focus();
+                });
+            });
+        });
 
 
 
@@ -4011,7 +4418,7 @@
 
             } else if (method === 'CASH') {
 
-                processCashPayment();
+                showCashConfirmModal();
 
             }
 
@@ -4392,23 +4799,9 @@
 
 
 
-                // Show success message with receipt download option
+                // Show professional success modal with receipt download option
 
-                const userResponse = confirm(`Payment processed successfully!\n\nBooking Code: ${result.bookingCode}\nAmount: ₹${result.totalFee}\nTransaction ID: ${result.transactionId}\n\nVehicle exit completed.\n\nClick OK to download receipt or Cancel to continue.`);
-
-
-
-                if (userResponse) {
-
-                    // Download receipt
-
-                    if (exitManagement && result.bookingId) {
-
-                        exitManagement.downloadReceipt(result);
-
-                    }
-
-                }
+                showPaymentSuccessModal(result, 'UPI', transactionId);
 
 
 
@@ -4426,7 +4819,7 @@
 
                 console.error('Error processing UPI payment:', error);
 
-                alert('Payment processing failed: ' + error.message);
+                showPaymentError('Payment processing failed: ' + error.message);
 
             }
 
@@ -4476,23 +4869,9 @@
 
 
 
-                // Show success message with receipt download option
+                // Show professional success modal with receipt download option
 
-                const userResponse = confirm(`Cash payment processed successfully!\n\nBooking Code: ${result.bookingCode}\nAmount: ₹${result.totalFee}\n\nVehicle exit completed.\n\nClick OK to download receipt or Cancel to continue.`);
-
-
-
-                if (userResponse) {
-
-                    // Download receipt
-
-                    if (exitManagement && result.bookingId) {
-
-                        exitManagement.downloadReceipt(result);
-
-                    }
-
-                }
+                showPaymentSuccessModal(result, 'CASH');
 
 
 
@@ -4510,7 +4889,251 @@
 
                 console.error('Error processing cash payment:', error);
 
-                alert('Payment processing failed: ' + error.message);
+                showPaymentError('Payment processing failed: ' + error.message);
+
+            }
+
+        }
+
+
+
+        // ---------- Cash Release Confirmation & Payment Result Modals ----------
+
+        let lastPaymentResult = null;
+
+        let lastPaymentMethod = null;
+
+
+
+        function showPaymentError(message) {
+
+            const notification = document.getElementById('notification');
+
+            if (notification) {
+
+                notification.textContent = message;
+
+                notification.className = 'notification error';
+
+                notification.classList.add('show');
+
+                setTimeout(() => notification.classList.remove('show'), 5000);
+
+            }
+
+        }
+
+
+
+        async function showCashConfirmModal() {
+
+            const modal = document.getElementById('cashConfirmModal');
+
+            const details = document.getElementById('cashConfirmDetails');
+
+            if (!modal || !details) return;
+
+
+
+            details.innerHTML = '<div class="fee-row"><span>Loading booking details…</span></div>';
+
+            modal.classList.add('open');
+            const ccContent = modal.querySelector('.modal-content');
+            if (ccContent) ccContent.focus();
+
+
+
+            let feeDetails = {};
+
+            try {
+
+                const feeResponse = await fetch(`/api/exit/calculate-fee/${currentPaymentBooking}`, {
+
+                    method: 'GET',
+
+                    headers: { 'Accept': 'application/json' }
+
+                });
+
+                if (feeResponse.ok) {
+
+                    feeDetails = await feeResponse.json();
+
+                }
+
+            } catch (e) {
+
+                console.error('Error loading fee details for cash confirmation:', e);
+
+            }
+
+
+
+            const amount = feeDetails.totalFee || feeDetails.totalAmount || feeDetails.parkingFee || '—';
+
+            details.innerHTML = `
+
+                <div class="fee-row">
+
+                    <span>Vehicle Number:</span>
+
+                    <span>${feeDetails.vehicleNumber || '—'}</span>
+
+                </div>
+
+                <div class="fee-row">
+
+                    <span>Customer:</span>
+
+                    <span>${feeDetails.customerName || '—'}</span>
+
+                </div>
+
+                <div class="fee-row">
+
+                    <span>Duration:</span>
+
+                    <span>${feeDetails.durationMinutes ? feeDetails.durationMinutes + ' min' : '—'}</span>
+
+                </div>
+
+                <div class="fee-row">
+
+                    <span>Amount to Collect (Cash):</span>
+
+                    <span class="total-amount">₹${amount}</span>
+
+                </div>
+
+            `;
+
+        }
+
+
+
+        function closeCashConfirmModal() {
+
+            const modal = document.getElementById('cashConfirmModal');
+
+            if (modal) modal.classList.remove('open');
+
+        }
+
+
+
+        function confirmCashRelease() {
+
+            closeCashConfirmModal();
+
+            processCashPayment();
+
+        }
+
+
+
+        function showPaymentSuccessModal(result, method, transactionId) {
+
+            lastPaymentResult = result;
+
+            lastPaymentMethod = method;
+
+            const modal = document.getElementById('paymentSuccessModal');
+
+            const details = document.getElementById('paymentSuccessDetails');
+
+            if (!modal || !details) return;
+
+
+
+            let rows = `
+
+                <div class="fee-row">
+
+                    <span>Booking Code:</span>
+
+                    <span>${result.bookingCode || '—'}</span>
+
+                </div>
+
+                <div class="fee-row">
+
+                    <span>Payment Method:</span>
+
+                    <span>${method}</span>
+
+                </div>
+
+                <div class="fee-row">
+
+                    <span>Amount Paid:</span>
+
+                    <span class="total-amount">₹${result.totalFee || result.totalAmount || '—'}</span>
+
+                </div>
+
+            `;
+
+            if (transactionId) {
+
+                rows += `
+
+                <div class="fee-row">
+
+                    <span>Transaction ID:</span>
+
+                    <span>${transactionId}</span>
+
+                </div>
+
+            `;
+
+            }
+
+            rows += `
+
+                <div class="fee-row">
+
+                    <span>Status:</span>
+
+                    <span style="color: var(--success-color); font-weight: 700;">Vehicle Released</span>
+
+                </div>
+
+            `;
+
+
+
+            details.innerHTML = rows;
+
+            modal.classList.add('open');
+            const psContent = modal.querySelector('.modal-content');
+            if (psContent) psContent.focus();
+
+        }
+
+
+
+        function closePaymentSuccessModal() {
+
+            const modal = document.getElementById('paymentSuccessModal');
+
+            if (modal) modal.classList.remove('open');
+
+            lastPaymentResult = null;
+
+        }
+
+
+
+        function downloadLastReceipt() {
+
+            const result = lastPaymentResult;
+
+            closePaymentSuccessModal();
+
+            if (exitManagement && result && result.bookingId) {
+
+                exitManagement.downloadReceipt(result);
 
             }
 

@@ -45,6 +45,29 @@ public class AuthService {
     }
 
     /**
+     * Changes the password for the currently authenticated staff user.
+     * Verifies the current password before applying the new BCrypt hash.
+     *
+     * @throws IllegalArgumentException if the current password is wrong,
+     *                                  the new passwords do not match, or
+     *                                  the new password is too short
+     */
+    public void changePassword(StaffUser user, String currentPassword,
+                               String newPassword, String confirmPassword) {
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new IllegalArgumentException("New password must be at least 6 characters.");
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            throw new IllegalArgumentException("New password and confirmation do not match.");
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        staffUserRepository.save(user);
+    }
+
+    /**
      * Retrieves the currently authenticated staff user from the security
      * context populated by the JWT filter.
      */

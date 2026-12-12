@@ -25,6 +25,7 @@ public class RateLimitingService {
     private final ConcurrentHashMap<String, TokenBucket> viewBuckets = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, TokenBucket> receiptBuckets = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, TokenBucket> generalBuckets = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, TokenBucket> authBuckets = new ConcurrentHashMap<>();
     
     // Statistics
     private final AtomicLong totalRequests = new AtomicLong(0);
@@ -45,6 +46,9 @@ public class RateLimitingService {
     
     @Value("${rate.limit.general.requests:60}")
     private int generalRequestsPerMinute;
+
+    @Value("${rate.limit.auth.requests:10}")
+    private int authRequestsPerMinute;
     
     @Value("${rate.limit.cleanup.interval:300000}")
     private long cleanupIntervalMs;
@@ -90,6 +94,16 @@ public class RateLimitingService {
     public boolean isGeneralAllowed(String ipAddress) {
         return checkRateLimit(ipAddress, generalBuckets, 
                 generalRequestsPerMinute, 60.0, "GENERAL");
+    }
+
+    /**
+     * Check if staff login request is allowed for the IP.
+     * Uses a dedicated bucket so aggregate application traffic cannot
+     * lock out legitimate logins, while brute-force attempts stay capped.
+     */
+    public boolean isAuthAllowed(String ipAddress) {
+        return checkRateLimit(ipAddress, authBuckets,
+                authRequestsPerMinute, 60.0, "AUTH");
     }
     
     /**
@@ -170,7 +184,8 @@ public class RateLimitingService {
                 bookBuckets.size(),
                 viewBuckets.size(),
                 receiptBuckets.size(),
-                generalBuckets.size()
+                generalBuckets.size(),
+                authBuckets.size()
         );
     }
     
@@ -188,6 +203,7 @@ public class RateLimitingService {
             totalRemoved += cleanupBuckets(viewBuckets, cutoffTime, "VIEW");
             totalRemoved += cleanupBuckets(receiptBuckets, cutoffTime, "RECEIPT");
             totalRemoved += cleanupBuckets(generalBuckets, cutoffTime, "GENERAL");
+            totalRemoved += cleanupBuckets(authBuckets, cutoffTime, "AUTH");
             
             if (totalRemoved > 0) {
                 log.info("Rate limiting cleanup: removed {} old buckets", totalRemoved);
@@ -222,6 +238,7 @@ public class RateLimitingService {
             case "VIEW": return viewBuckets;
             case "RECEIPT": return receiptBuckets;
             case "GENERAL": return generalBuckets;
+            case "AUTH": return authBuckets;
             default: return null;
         }
     }
@@ -238,10 +255,11 @@ public class RateLimitingService {
         private final int viewBuckets;
         private final int receiptBuckets;
         private final int generalBuckets;
+        private final int authBuckets;
         
         public RateLimitStats(long totalRequests, long allowedRequests, long blockedRequests,
                              int lockBuckets, int bookBuckets, int viewBuckets, 
-                             int receiptBuckets, int generalBuckets) {
+                             int receiptBuckets, int generalBuckets, int authBuckets) {
             this.totalRequests = totalRequests;
             this.allowedRequests = allowedRequests;
             this.blockedRequests = blockedRequests;
@@ -250,6 +268,7 @@ public class RateLimitingService {
             this.viewBuckets = viewBuckets;
             this.receiptBuckets = receiptBuckets;
             this.generalBuckets = generalBuckets;
+            this.authBuckets = authBuckets;
         }
         
         // Getters
@@ -261,6 +280,7 @@ public class RateLimitingService {
         public int getViewBuckets() { return viewBuckets; }
         public int getReceiptBuckets() { return receiptBuckets; }
         public int getGeneralBuckets() { return generalBuckets; }
+        public int getAuthBuckets() { return authBuckets; }
         
         public double getBlockRate() {
             return totalRequests > 0 ? (double) blockedRequests / totalRequests * 100 : 0;
